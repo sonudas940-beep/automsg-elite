@@ -44,7 +44,19 @@ function initWhatsAppForUser(username) {
 
     const client = new Client({
         authStrategy: new LocalAuth({ clientId: `session_${safeSessionId}` }),
-        puppeteer: { headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox'] }
+        puppeteer: { 
+            headless: true, 
+            args: [
+                '--no-sandbox',
+                '--disable-setuid-sandbox',
+                '--disable-dev-shm-usage',
+                '--disable-accelerated-2d-canvas',
+                '--no-first-run',
+                '--no-zygote',
+                '--single-process',
+                '--disable-gpu'
+            ] 
+        }
     });
 
     client.on('qr', (qr) => { qrDataMap.set(username, qr); statusMap.set(username, "Waiting for Scan 🔄"); });
