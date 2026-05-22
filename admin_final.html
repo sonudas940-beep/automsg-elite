@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rentocart Admin Final</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background-color: #0f172a; margin: 0; display: flex; height: 100vh; overflow: hidden; color: #333; }
+        #login-screen { width: 100%; display: flex; align-items: center; justify-content: center; color: white; background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%); position: absolute; z-index: 100; height: 100%; transition: 0.5s opacity; overflow: hidden; }
+        #login-screen::before { content: ''; position: absolute; width: 400px; height: 400px; background: rgba(56, 189, 248, 0.15); filter: blur(100px); top: -100px; left: -100px; border-radius: 50%; }
+        .login-box { background: rgba(30, 41, 59, 0.65); backdrop-filter: blur(16px); padding: 50px 40px; border-radius: 16px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5); width: 100%; max-width: 360px; text-align: center; border: 1px solid rgba(255,255,255,0.08); position: relative; z-index: 2;}
+        .login-logo { font-size: 40px; margin-bottom: 10px; display: inline-block; animation: float 3s ease-in-out infinite; }
+        .login-box h2 { color: #f8fafc; margin-top: 0; margin-bottom: 5px; font-weight: 700; letter-spacing: 0.5px;}
+        .login-subtitle { color: #94a3b8; font-size: 13px; margin-bottom: 30px; display: block; }
+        .input-group { text-align: left; margin-bottom: 22px; position: relative;}
+        .input-group label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 6px; text-transform: uppercase; font-weight: 600;}
+        .input-group input { width: 100%; padding: 14px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); background: rgba(15,23,42,0.4); color: white; box-sizing: border-box; outline: none; font-size: 14px; transition: 0.3s; }
+        .input-group input:focus { border-color: #38bdf8; background: rgba(15,23,42,0.6); box-shadow: 0 0 0 3px rgba(56,189,248,0.15); }
+        .btn-login { background: linear-gradient(to right, #0284c7, #38bdf8); color: white; width: 100%; padding: 14px; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; transition: 0.3s; }
+        .btn-login:hover { transform: translateY(-2px); box-shadow: 0 10px 15px -3px rgba(56,189,248,0.4); }
+        @keyframes float { 0% { transform: translateY(0px); } 50% { transform: translateY(-8px); } 100% { transform: translateY(0px); } }
+        #dashboard-screen { display: none; width: 100%; height: 100%; background: #f4f6f8; }
+        .sidebar { width: 260px; background-color: #1e293b; color: white; display: flex; flex-direction: column; transition: 0.3s ease; white-space: nowrap; overflow: hidden; z-index: 20; }
+        .brand { padding: 20px; font-size: 22px; font-weight: bold; border-bottom: 1px solid #334155; color: #38bdf8; }
+        .menu { list-style: none; padding: 0; margin: 0; flex-grow: 1; }
+        .menu a { display: block; padding: 15px 20px; color: #cbd5e1; text-decoration: none; font-size: 15px; transition: 0.2s; cursor: pointer; border-left: 4px solid transparent; }
+        .menu a:hover, .menu a.active { background-color: #334155; color: white; border-left: 4px solid #38bdf8; }
+        .main-content { flex-grow: 1; display: flex; flex-direction: column; overflow-y: auto; }
+        .top-navbar { background-color: #ffffff; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 3px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 10; }
+        .dashboard-container { padding: 30px; max-width: 1100px; margin: 0 auto; width: 100%; }
+        .card { background-color: white; padding: 25px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); margin-bottom: 30px; }
+        .card-title { margin-top: 0; color: #1e293b; font-size: 18px; border-bottom: 1px solid #f1f5f9; padding-bottom: 10px; margin-bottom: 20px; }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .form-group { display: flex; flex-direction: column; }
+        .form-group label { font-size: 14px; color: #475569; margin-bottom: 5px; font-weight: bold; }
+        .form-group input, .form-group select { padding: 10px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 14px; outline: none;}
+        .readonly-input { background-color: #f1f5f9 !important; color: #64748b !important; cursor: not-allowed; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { text-align: left; padding: 12px 15px; border-bottom: 1px solid #f1f5f9; font-size: 14px;}
+        th { background-color: #f8fafc; color: #475569; font-weight: bold; }
+        .badge-active { background: #dcfce7; color: #166534; padding: 5px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; display: inline-block;}
+        .badge-inactive { background: #f1f5f9; color: #475569; padding: 5px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; display: inline-block;}
+        .badge-renewal { background: #fee2e2; color: #991b1b; padding: 5px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; display: inline-block;}
+        .action-btn { border: 1px solid #cbd5e1; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-weight: 600; margin-right: 5px; font-size: 12px; transition: 0.2s;}
+        .btn-delete { background: #fff; color: #dc2626; border-color: #fca5a5; } .btn-delete:hover { background: #fef2f2; }
+        .btn { background: #0284c7; color: white; padding: 10px 20px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        .page-section { display: none; animation: fadeIn 0.4s; } .page-section.active-page { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 30px; }
+        .stat-card { padding: 20px; border-radius: 8px; border: 1px solid #e2e8f0; background: white;}
+        .stat-card h4 { margin: 0 0 10px 0; color: #64748b; font-size: 13px; text-transform: uppercase;}
+        .stat-card h2 { margin: 0; font-size: 26px; color: #0f172a;}
+    </style>
+</head>
+<body>
+
+<div id="login-screen">
+    <div class="login-box">
+        <div class="login-logo">🚀</div>
+        <h2>Admin Master</h2>
+        <span class="login-subtitle">System Administration Core</span>
+        <form onsubmit="event.preventDefault(); showDashboard();">
+            <div class="input-group"><label>Admin ID</label><input type="text" value="admin" required></div>
+            <div class="input-group"><label>Password</label><input type="password" value="rentocart@2026" required></div>
+            <button type="submit" class="btn-login">Verify & Login</button>
+        </form>
+    </div>
+</div>
+
+<div id="dashboard-screen">
+    <div class="sidebar" id="sidebar">
+        <div class="brand">🚀 Rentocart</div>
+        <ul class="menu">
+            <li><a class="nav-link active" onclick="switchPage('overview', this, 'System Overview')">📊 Overview</a></li>
+            <li><a class="nav-link" onclick="switchPage('customers', this, 'Manage Customers')">👥 Manage Customers</a></li>
+            <li style="margin-top: 30px;"><a style="color: #ef4444; cursor: pointer;" onclick="logout()">🚪 Logout</a></li>
+        </ul>
+    </div>
+    
+    <div class="main-content">
+        <div class="top-navbar">
+            <h3 id="top-title" style="margin: 0; color: #1e293b;">System Overview</h3>
+            <div style="font-weight: bold; color: #0284c7;">Super Admin Logged In</div>
+        </div>
+        
+        <div class="dashboard-container">
+            <div id="overview" class="page-section active-page">
+                <div class="stats-grid">
+                    <div class="stat-card" style="border-left: 4px solid #10b981;"><h4>Total Active Users</h4><h2 id="stat-active">0</h2></div>
+                    <div class="stat-card" style="border-left: 4px solid #ef4444;"><h4>Renewal Pending</h4><h2 id="stat-renewal" style="color: #991b1b;">0</h2></div>
+                </div>
+            </div>
+
+            <div id="customers" class="page-section">
+                <div class="card">
+                    <h3 class="card-title">➕ Create Customer Profile</h3>
+                    <form id="addUserForm" onsubmit="event.preventDefault(); addNewUser();">
+                        <div class="form-grid">
+                            <div class="form-group"><label>Business Name</label><input type="text" id="newName" placeholder="e.g. Rentocart Corp" required></div>
+                            <div class="form-group"><label>User ID (Login Username)</label><input type="text" id="newEmail" placeholder="user@email.com" required></div>
+                            <div class="form-group"><label>Password</label><input type="text" id="newPassword" placeholder="e.g. rento123" required></div>
+                            <div class="form-group"><label>Status</label><select id="newStatus"><option value="Active">Active</option><option value="Inactive">Inactive</option></select></div>
+                            <div class="form-group"><label>Activation Date</label><input type="date" id="activeDate" onchange="calculateExpiry('activeDate', 'expiryDate')" required></div>
+                            <div class="form-group"><label>Expiry Date (Auto 1-Year)</label><input type="date" id="expiryDate" class="readonly-input" readonly required></div>
+                        </div>
+                        <button type="submit" class="btn" style="margin-top: 20px;">Save Profile to Server</button>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <h3 class="card-title">📋 Customer Details & Status</h3>
+                    <table>
+                        <thead><tr><th>Business Name</th><th>User ID</th><th>Password</th><th>Activated</th><th>Expiry</th><th>Status</th><th>Actions</th></tr></thead>
+                        <tbody id="userTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let users = [];
+
+    // DATA KE SERVER THEKE TULE ANA (LIVE)
+    async function loadData() {
+        try {
+            let res = await fetch('http://localhost:3000/api/admin/customers');
+            users = await res.json();
+            renderData();
+        } catch(e) {
+            console.log("Server connection error:", e);
+        }
+    }
+
+    function calculateExpiry(activeFieldId, expiryFieldId) {
+        let actDateVal = document.getElementById(activeFieldId).value;
+        if(actDateVal) {
+            let date = new Date(actDateVal); date.setFullYear(date.getFullYear() + 1); 
+            document.getElementById(expiryFieldId).value = date.toISOString().split('T')[0];
+        }
+    }
+
+    function renderData() {
+        let tableBody = document.getElementById('userTableBody'); tableBody.innerHTML = '';
+        let activeCount = 0, renewalCount = 0; let today = new Date().toISOString().split('T')[0]; 
+        
+        users.forEach(user => {
+            let isExpired = user.expiryDate < today; let displayStatus = user.status;
+            if (isExpired && user.status !== 'Inactive') displayStatus = "Renewal Pending";
+            if (displayStatus === 'Active') activeCount++; else if (displayStatus === 'Renewal Pending') renewalCount++;
+            
+            let badgeClass = displayStatus === 'Active' ? 'badge-active' : (displayStatus === 'Inactive' ? 'badge-inactive' : 'badge-renewal');
+            
+            // Delete Action Button
+            let actionBtns = `<button class="action-btn btn-delete" onclick="deleteUser(${user.id})">🗑️ Delete</button>`;
+
+            let tr = document.createElement('tr');
+            tr.innerHTML = `<td><strong>${user.name}</strong></td><td>${user.username}</td><td><span style="color:#94a3b8; font-family:monospace;">${user.password}</span></td><td>${user.activeDate}</td><td style="${isExpired ? 'color:#991b1b; font-weight:bold;' : ''}">${user.expiryDate}</td><td><span class="${badgeClass}">${displayStatus}</span></td><td style="white-space: nowrap;">${actionBtns}</td>`;
+            tableBody.appendChild(tr);
+        });
+        document.getElementById('stat-active').innerText = activeCount; 
+        document.getElementById('stat-renewal').innerText = renewalCount;
+    }
+
+    // SERVER A DATA SAVE KORA (LIVE)
+    async function addNewUser() {
+        let newUser = { 
+            name: document.getElementById('newName').value, 
+            username: document.getElementById('newEmail').value, 
+            password: document.getElementById('newPassword').value, 
+            activeDate: document.getElementById('activeDate').value, 
+            expiryDate: document.getElementById('expiryDate').value, 
+            status: document.getElementById('newStatus').value 
+        };
+        
+        try {
+            await fetch('http://localhost:3000/api/admin/add-customer', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(newUser)
+            });
+            alert("Customer Profile Successfully Saved to Database!"); 
+            document.getElementById('addUserForm').reset(); 
+            loadData(); // Table refresh
+        } catch(e) {
+            alert("Failed to save! Make sure the server is running.");
+        }
+    }
+    
+    // SERVER THEKE DATA DELETE KORA (LIVE)
+    async function deleteUser(id) {
+        if(confirm("Permanently delete this customer from server?")) {
+            await fetch('http://localhost:3000/api/admin/delete-customer', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({id: id})
+            });
+            loadData();
+        }
+    }
+
+    function showDashboard() { 
+        document.getElementById('login-screen').style.opacity = '0'; 
+        setTimeout(() => { 
+            document.getElementById('login-screen').style.display = 'none'; 
+            document.getElementById('dashboard-screen').style.display = 'flex'; 
+            loadData(); // Login er pore data call
+        }, 300); 
+    }
+    
+    function logout() { 
+        location.reload(); // Refresh to exact initial state
+    }
+    
+    function switchPage(pageId, clickedMenu, title) { 
+        document.querySelectorAll('.page-section').forEach(page => page.classList.remove('active-page')); 
+        document.getElementById(pageId).classList.add('active-page'); 
+        document.querySelectorAll('.nav-link').forEach(menu => menu.classList.remove('active')); 
+        clickedMenu.classList.add('active'); 
+        document.getElementById('top-title').innerText = title; 
+    }
+</script>
+</body>
+</html>

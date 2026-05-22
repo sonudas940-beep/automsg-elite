@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>AutoMsg Elite - Customer Portal</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background-color: #f4f6f8; margin: 0; display: flex; height: 100vh; overflow: hidden; color: #333; }
+        #login-screen { width: 100%; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #0f172a 0%, #064e3b 100%); position: absolute; z-index: 100; height: 100%; transition: 0.5s opacity; }
+        .login-box { background: rgba(30, 41, 59, 0.8); backdrop-filter: blur(16px); padding: 50px 40px; border-radius: 16px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5); width: 360px; text-align: center; border: 1px solid rgba(255,255,255,0.08); }
+        .login-logo { margin-bottom: 20px; }
+        .login-box h2 { color: #f8fafc; margin: 0 0 5px 0; font-size: 24px; }
+        .login-subtitle { color: #10b981; font-size: 13px; margin-bottom: 30px; display: block; font-weight: bold; }
+        .input-group { text-align: left; margin-bottom: 22px; }
+        .input-group label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 6px; text-transform: uppercase; }
+        .input-group input { width: 100%; padding: 14px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); background: rgba(15,23,42,0.4); color: white; box-sizing: border-box; outline: none; }
+        .btn-login { background: #059669; color: white; width: 100%; padding: 14px; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 16px; transition: 0.2s;}
+        .btn-login:hover { background: #047857; }
+        #dashboard-screen { display: none; width: 100%; height: 100%; }
+        .sidebar { width: 260px; background-color: #ffffff; border-right: 1px solid #e2e8f0; display: flex; flex-direction: column; }
+        .brand { padding: 20px; font-size: 22px; font-weight: bold; color: #059669; border-bottom: 1px solid #e2e8f0; }
+        .menu { list-style: none; padding: 0; margin: 0; }
+        .menu a { display: block; padding: 15px 20px; color: #475569; text-decoration: none; cursor: pointer; border-left: 4px solid transparent; }
+        .menu a.active { background-color: #ecfdf5; color: #059669; border-left: 4px solid #059669; font-weight: bold; }
+        .main-content { flex-grow: 1; overflow-y: auto; }
+        .top-navbar { background-color: #ffffff; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        .dashboard-container { padding: 30px; max-width: 900px; margin: 0 auto; }
+        .card { background-color: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); margin-bottom: 25px; border-top: 3px solid #059669; }
+        .page-section { display: none; } .page-section.active-page { display: block; }
+        .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; }
+        .stat-card { padding: 20px; border-radius: 8px; border: 1px solid #e2e8f0; background: #f8fafc; }
+        .qr-placeholder { width: 220px; height: 220px; background: #f1f5f9; border: 2px dashed #cbd5e1; margin: 20px auto; display: flex; align-items: center; justify-content: center; color: #94a3b8; border-radius: 10px; overflow: hidden; flex-direction: column; }
+        
+        /* Table Styling */
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { text-align: left; padding: 12px; border-bottom: 1px solid #f1f5f9; }
+        th { background: #f8fafc; color: #64748b; font-size: 13px; text-transform: uppercase;}
+    </style>
+</head>
+<body>
+
+<div id="login-screen">
+    <div class="login-box">
+        <div class="login-logo"><svg width="70" height="70" viewBox="0 0 24 24" fill="#25D366"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.197 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.005 0C5.37 0 .002 5.368.002 12.006c0 2.092.547 4.134 1.587 5.932L.002 24l6.274-1.646a11.808 11.808 0 0 0 5.727 1.459h.005c6.635 0 12.003-5.368 12.004-12.006a11.808 11.808 0 0 0-3.47-8.358"/></svg></div>
+        <h2>AutoMsg Elite</h2>
+        <span class="login-subtitle">Customer Management Portal</span>
+        <form onsubmit="event.preventDefault(); showDashboard();">
+            <div class="input-group"><label>User ID</label><input type="text" id="loginEmail" required></div>
+            <div class="input-group"><label>Password</label><input type="password" id="loginPassword" required></div>
+            <button type="submit" class="btn-login">Login Securely</button>
+        </form>
+    </div>
+</div>
+
+<div id="dashboard-screen">
+    <div class="sidebar">
+        <div class="brand">🚀 AutoMsg Elite</div>
+        <ul class="menu">
+            <li><a class="nav-link active" onclick="switchPage('qr-scan', this, 'Link WhatsApp')">📱 Link WhatsApp (QR)</a></li>
+            <li><a class="nav-link" onclick="switchPage('dashboard', this, 'Delivery Reports')">📊 Delivery Reports</a></li>
+            <li style="margin-top: 50px;"><a style="color: #ef4444;" onclick="location.reload()">🚪 Logout</a></li>
+        </ul>
+    </div>
+    
+    <div class="main-content">
+        <div class="top-navbar">
+            <h3 id="top-title" style="margin:0; color:#1e293b;">Link WhatsApp</h3>
+            <div id="displayBizName" style="font-weight: bold; color: #059669; font-size: 16px;">TECH SOLUTIONS LTD</div>
+        </div>
+        
+        <div class="dashboard-container">
+            <div id="qr-scan" class="page-section active-page">
+                <div class="card" style="text-align: center;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #f1f5f9; padding-bottom: 15px; margin-bottom: 15px;">
+                        <h3 style="margin:0; text-align:left;">Device Connection</h3>
+                        <span id="engineStatusTxt" style="font-size:13px; font-weight:bold; color:#10b981;">Checking...</span>
+                    </div>
+                    <div class="qr-placeholder" id="qr-box"><p style="color:#64748b; font-size:14px;">Loading QR Code...</p></div>
+                    <p style="color:#64748b; font-size:13px; margin-top:15px;">Scan this QR code using linked devices in your WhatsApp.</p>
+                </div>
+            </div>
+
+            <div id="dashboard" class="page-section">
+                <div class="card">
+                    <h3 style="margin-top:0;">Overall Delivery Stats</h3>
+                    <div class="stats-grid">
+                        <div class="stat-card" style="border-left:4px solid #10b981;"><h4>✅ Messages Sent</h4><h2 id="totalSuccessUI" style="color:#059669; margin:5px 0 0 0;">0</h2></div>
+                        <div class="stat-card" style="border-left:4px solid #ef4444;"><h4>❌ Failed to Send</h4><h2 id="totalFailedUI" style="color:#e11d48; margin:5px 0 0 0;">0</h2></div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <h3 style="margin-top:0; border-bottom:1px solid #f1f5f9; padding-bottom:10px;">📋 Template-Wise Reports</h3>
+                    <table>
+                        <thead>
+                            <tr><th>Template Name</th><th>✅ Success</th><th>❌ Failed</th></tr>
+                        </thead>
+                        <tbody id="templateReportBody">
+                            <tr><td colspan="3" style="text-align:center; color:#94a3b8;">Loading data...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+        </div>
+    </div>
+</div>
+
+<script>
+    let userToken = ""; 
+
+    async function showDashboard() {
+        let email = document.getElementById('loginEmail').value;
+        let pass = document.getElementById('loginPassword').value; 
+
+        try {
+            let response = await fetch('http://localhost:3000/api/client-login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username: email, password: pass })
+            });
+            let result = await response.json();
+
+            if (result.success) {
+                userToken = result.token; 
+                document.getElementById('displayBizName').innerText = result.bizName.toUpperCase();
+                
+                document.getElementById('login-screen').style.opacity = '0';
+                setTimeout(() => { 
+                    document.getElementById('login-screen').style.display = 'none'; 
+                    document.getElementById('dashboard-screen').style.display = 'flex'; 
+                    startQRTracker(); 
+                    fetchReports();
+                    // Auto refresh reports every 5 seconds
+                    setInterval(fetchReports, 5000); 
+                }, 500);
+            } else { alert("Login Failed: " + result.error); }
+        } catch (e) { alert("Error: Server Offline!"); }
+    }
+
+    function switchPage(pageId, el, title) {
+        document.querySelectorAll('.page-section').forEach(p => p.classList.remove('active-page'));
+        document.getElementById(pageId).classList.add('active-page');
+        document.querySelectorAll('.nav-link').forEach(n => n.classList.remove('active'));
+        el.classList.add('active');
+        document.getElementById('top-title').innerText = title;
+    }
+
+    function startQRTracker() {
+        setInterval(async () => {
+            try {
+                let response = await fetch(`http://localhost:3000/api/client/engine-status?token=${userToken}`);
+                let data = await response.json();
+                
+                let qrBox = document.getElementById('qr-box'); 
+                let statusTxt = document.getElementById('engineStatusTxt');
+
+                if (data.status.includes("Connected")) {
+                    statusTxt.innerText = "Device Linked"; statusTxt.style.color = "#10b981";
+                    qrBox.innerHTML = '<div style="text-align:center;"><span style="font-size: 50px;">✅</span><br><b style="color:#059669; font-size:16px;">WhatsApp Connected!</b></div>';
+                } else if (data.qrCode) {
+                    statusTxt.innerText = "Awaiting Scan..."; statusTxt.style.color = "#f59e0b";
+                    qrBox.innerHTML = `<img src="${data.qrCode}" alt="QR" style="width:100%; height:100%; border-radius:10px;">`;
+                } else {
+                    statusTxt.innerText = data.status; statusTxt.style.color = "#ef4444";
+                    qrBox.innerHTML = `<p style="color:#64748b;">${data.status}</p>`;
+                }
+            } catch (e) { }
+        }, 3000);
+    }
+    
+    // NEW: Template Wise Data Fetcher
+    async function fetchReports() {
+        try {
+            let response = await fetch(`http://localhost:3000/api/client/reports?token=${userToken}`);
+            let data = await response.json();
+            
+            document.getElementById('totalSuccessUI').innerText = data.totalSuccess || 0;
+            document.getElementById('totalFailedUI').innerText = data.totalFailed || 0;
+
+            let tbody = document.getElementById('templateReportBody');
+            if (data.templateDetails && data.templateDetails.length > 0) {
+                tbody.innerHTML = '';
+                data.templateDetails.forEach(item => {
+                    tbody.innerHTML += `<tr>
+                        <td><strong>${item.template}</strong></td>
+                        <td style="color:#059669; font-weight:bold;">${item.success}</td>
+                        <td style="color:#e11d48; font-weight:bold;">${item.failed}</td>
+                    </tr>`;
+                });
+            } else {
+                tbody.innerHTML = '<tr><td colspan="3" style="text-align:center; color:#94a3b8;">No messages sent yet.</td></tr>';
+            }
+        } catch(e) {}
+    }
+</script>
+</body>
+</html>
