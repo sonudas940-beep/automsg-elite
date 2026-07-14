@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>AI Liquidity-Sweep Bot — Paper Trading Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root {
+    --bg: #0b0f14;
+    --panel: #121821;
+    --border: #223042;
+    --text: #e6edf3;
+    --muted: #8b98a5;
+    --green: #3fb950;
+    --red: #f85149;
+    --accent: #58a6ff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  }
+  header {
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  header h1 { font-size: 18px; margin: 0; }
+  header .sub { color: var(--muted); font-size: 12px; }
+  .controls button {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    margin-left: 8px;
+  }
+  .controls button:hover { border-color: var(--accent); }
+  .controls button.danger:hover { border-color: var(--red); }
+  main { padding: 20px 24px; max-width: 1200px; margin: 0 auto; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .card .label { color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+  .card .value { font-size: 22px; font-weight: 600; }
+  .pos { color: var(--green); }
+  .neg { color: var(--red); }
+  section { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 20px; overflow-x: auto; }
+  section h2 { font-size: 14px; margin: 0 0 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; white-space: nowrap; }
+  th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 500; }
+  canvas { width: 100%; height: 160px; display: block; }
+  .log { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; max-height: 220px; overflow-y: auto; color: var(--muted); }
+  .log div { padding: 3px 0; border-bottom: 1px dashed var(--border); }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+  .badge.buy { background: rgba(63,185,80,0.15); color: var(--green); }
+  .badge.sell { background: rgba(248,81,73,0.15); color: var(--red); }
+  .empty { color: var(--muted); font-size: 13px; padding: 8px 0; }
+  .warn { background: #3a2a10; border: 1px solid #8a5a10; color: #ffd580; padding: 10px 14px; border-radius: 8px; font-size: 12px; margin-bottom: 20px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>AI Liquidity-Sweep Bot</h1>
+    <div class="sub">Paper trading only — ICT-style liquidity sweep strategy, 24/7 polling</div>
+  </div>
+  <div class="controls">
+    <span id="statusText" class="sub"></span>
+    <button id="startBtn">Start</button>
+    <button id="stopBtn">Stop</button>
+    <button id="resetBtn" class="danger">Reset Account</button>
+  </div>
+</header>
+<main>
+  <div class="warn">
+    No real money or exchange orders are involved. This is a simulation to prove out the strategy and risk
+    rules before ever connecting a real broker. No strategy guarantees profit — treat drawdowns as expected.
+  </div>
+
+  <div class="cards">
+    <div class="card"><div class="label">Balance (realized)</div><div class="value" id="balance">—</div></div>
+    <div class="card"><div class="label">Equity (incl. open P/L)</div><div class="value" id="equity">—</div></div>
+    <div class="card"><div class="label">Open Positions</div><div class="value" id="openCount">—</div></div>
+    <div class="card"><div class="label">Daily Risk Status</div><div class="value" id="riskStatus">—</div></div>
+  </div>
+
+  <section>
+    <h2>Equity Curve</h2>
+    <canvas id="equityChart" width="1100" height="160"></canvas>
+  </section>
+
+  <section>
+    <h2>Open Positions</h2>
+    <table id="openTable">
+      <thead><tr><th>Symbol</th><th>Side</th><th>Qty</th><th>Entry</th><th>Stop</th><th>Target</th><th>Opened</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="empty" id="openEmpty" style="display:none;">No open positions right now.</div>
+  </section>
+
+  <section>
+    <h2>Trade History</h2>
+    <table id="historyTable">
+      <thead><tr><th>Symbol</th><th>Side</th><th>Qty</th><th>Entry</th><th>Exit</th><th>P/L</th><th>Reason</th><th>Closed</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="empty" id="historyEmpty" style="display:none;">No closed trades yet.</div>
+  </section>
+
+  <section>
+    <h2>Engine Log</h2>
+    <div class="log" id="logBox"></div>
+  </section>
+</main>
+
+<script>
+const fmt = (n) => Number(n).toLocaleString(undefined, { maximumFractionDigits: 2, minimumFractionDigits: 2 });
+const equityHistory = [];
+
+async function refresh() {
+  const res = await fetch('/api/status');
+  const data = await res.json();
+
+  document.getElementById('statusText').textContent = data.running ? 'Engine: running' : 'Engine: stopped';
+  document.getElementById('balance').textContent = '$' + fmt(data.balance);
+  document.getElementById('equity').textContent = '$' + fmt(data.equity);
+  document.getElementById('openCount').textContent = data.openPositions.length + ' / ' + data.config.maxConcurrentTrades;
+
+  const riskEl = document.getElementById('riskStatus');
+  riskEl.textContent = data.risk.haltedForDay ? 'Halted (daily loss limit)' : 'Active';
+  riskEl.className = 'value ' + (data.risk.haltedForDay ? 'neg' : 'pos');
+
+  const openBody = document.querySelector('#openTable tbody');
+  openBody.innerHTML = '';
+  document.getElementById('openEmpty').style.display = data.openPositions.length ? 'none' : 'block';
+  for (const p of data.openPositions) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${p.symbol}</td><td><span class="badge ${p.side === 'BUY' ? 'buy' : 'sell'}">${p.side}</span></td>
+      <td>${Number(p.qty).toFixed(6)}</td><td>${fmt(p.entry)}</td><td>${fmt(p.stopLoss)}</td><td>${fmt(p.takeProfit)}</td>
+      <td>${new Date(p.openedAt).toLocaleString()}</td>`;
+    openBody.appendChild(tr);
+  }
+
+  const histBody = document.querySelector('#historyTable tbody');
+  histBody.innerHTML = '';
+  document.getElementById('historyEmpty').style.display = data.closedTrades.length ? 'none' : 'block';
+  for (const t of data.closedTrades) {
+    const tr = document.createElement('tr');
+    const pnlClass = t.pnl >= 0 ? 'pos' : 'neg';
+    tr.innerHTML = `<td>${t.symbol}</td><td><span class="badge ${t.side === 'BUY' ? 'buy' : 'sell'}">${t.side}</span></td>
+      <td>${Number(t.qty).toFixed(6)}</td><td>${fmt(t.entry)}</td><td>${fmt(t.exit)}</td>
+      <td class="${pnlClass}">${t.pnl >= 0 ? '+' : ''}${fmt(t.pnl)}</td><td>${t.exitReason}</td>
+      <td>${new Date(t.closedAt).toLocaleString()}</td>`;
+    histBody.appendChild(tr);
+  }
+
+  const logBox = document.getElementById('logBox');
+  logBox.innerHTML = data.log.map(l => `<div>[${new Date(l.time).toLocaleTimeString()}] ${l.message}</div>`).join('');
+
+  equityHistory.push(data.equity);
+  if (equityHistory.length > 300) equityHistory.shift();
+  drawEquityChart();
+}
+
+function drawEquityChart() {
+  const canvas = document.getElementById('equityChart');
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  if (equityHistory.length < 2) return;
+  const min = Math.min(...equityHistory);
+  const max = Math.max(...equityHistory);
+  const range = max - min || 1;
+  ctx.beginPath();
+  ctx.strokeStyle = '#58a6ff';
+  ctx.lineWidth = 2;
+  equityHistory.forEach((v, i) => {
+    const x = (i / (equityHistory.length - 1)) * w;
+    const y = h - ((v - min) / range) * (h - 20) - 10;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+}
+
+document.getElementById('startBtn').onclick = () => fetch('/api/start', { method: 'POST' }).then(refresh);
+document.getElementById('stopBtn').onclick = () => fetch('/api/stop', { method: 'POST' }).then(refresh);
+document.getElementById('resetBtn').onclick = () => {
+  if (confirm('Reset the paper account back to the starting balance? This clears all history.')) {
+    fetch('/api/reset', { method: 'POST' }).then(() => { equityHistory.length = 0; refresh(); });
+  }
+};
+
+refresh();
+setInterval(refresh, 5000);
+</script>
+</body>
+</html>
