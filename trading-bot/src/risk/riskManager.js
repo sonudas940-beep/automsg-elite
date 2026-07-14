@@ -8,9 +8,9 @@ class RiskManager {
     this.state = state; // shared persisted state: { dayKey, dayStartBalance, haltedForDay }
   }
 
-  /** Call once per engine cycle before evaluating new signals. */
-  rollDailyWindow(currentBalance) {
-    const today = utcDayKey();
+  /** Call once per engine cycle before evaluating new signals. `ts` lets a backtest roll the window using candle time instead of wall-clock time. */
+  rollDailyWindow(currentBalance, ts = Date.now()) {
+    const today = utcDayKey(ts);
     if (this.state.dayKey !== today) {
       this.state.dayKey = today;
       this.state.dayStartBalance = currentBalance;

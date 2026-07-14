@@ -6,7 +6,8 @@
   "type": "commonjs",
   "scripts": {
     "start": "node src/server.js",
-    "test": "node test/liquiditySweep.test.js"
+    "test": "node test/liquiditySweep.test.js",
+    "backtest": "node scripts/backtest.js"
   },
   "license": "ISC",
   "dependencies": {

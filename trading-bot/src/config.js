@@ -15,7 +15,7 @@ module.exports = {
   symbols: SYMBOLS,
   timeframe: process.env.TIMEFRAME || '15m',
   pollIntervalMs: Number(process.env.POLL_INTERVAL_MS) || 30000,
-  candleHistory: 200,
+  candleHistory: 260,
   swingLookback: 3,
   atrPeriod: 14,
   startingBalance: Number(process.env.STARTING_BALANCE) || 10000,
@@ -23,4 +23,13 @@ module.exports = {
   riskRewardRatio: Number(process.env.RISK_REWARD_RATIO) || 2,
   maxDailyLossPct: Number(process.env.MAX_DAILY_LOSS_PCT) || 5,
   maxConcurrentTrades: Number(process.env.MAX_CONCURRENT_TRADES) || 3,
+
+  // Confluence filters - only take a sweep signal when it agrees with the
+  // higher-timeframe trend and/or falls inside a high-liquidity session.
+  // These trade fewer signals for (hopefully) a higher win rate; verify
+  // with the backtester rather than assuming.
+  requireTrendAlignment: process.env.REQUIRE_TREND_ALIGNMENT !== 'false',
+  trendEmaPeriod: 200,
+  killZoneOnly: process.env.KILL_ZONE_ONLY !== 'false',
+  killZoneHoursUTC: [[7, 10], [12, 15]],
 };

@@ -35,6 +35,62 @@ See `src/strategy/liquiditySweep.js`. `test/liquiditySweep.test.js` proves
 the logic against constructed candle series (no network needed):
 `npm test`.
 
+### Confluence filters (cut low-probability sweeps)
+
+Two more filters run on top of a raw sweep signal, both on by default
+(`src/strategy/confluence.js`):
+
+- **Trend alignment** — only take a BUY if price is above its EMA(200), only
+  take a SELL if below it. Trading with the higher-timeframe trend is one of
+  the most common ways real traders raise win rate on a reversal-style
+  pattern.
+- **Kill-zone timing** — only take signals during the London (07:00-10:00
+  UTC) or New York (12:00-15:00 UTC) sessions, when liquidity and volatility
+  are historically highest for FX/crypto.
+
+Toggle with `REQUIRE_TREND_ALIGNMENT=false` / `KILL_ZONE_ONLY=false` in
+`.env`, or `--no-trend-filter` / `--no-killzone` on the backtest CLI below.
+Fewer signals, hopefully higher quality — verify that trade-off yourself
+with the backtester rather than assuming it.
+
+## Backtesting - measure the real win/loss ratio
+
+There is no universal "best trader" win/loss ratio — it depends on the
+market, timeframe, and period tested, and what actually decides
+profitability is **expectancy**: `(win% × avg win) − (loss% × avg loss)`.
+A 35%-win-rate strategy can be profitable if wins are big enough; a
+70%-win-rate strategy can lose money if losses are bigger. Don't trust a
+claimed ratio — measure it:
+
+```bash
+npm run backtest -- --symbol BTCUSDT --bars 1000 --timeframe 15m
+npm run backtest -- --symbol XAUUSD  --bars 1000        # uses the PAXG proxy
+npm run backtest -- --symbol BTCUSDT --no-trend-filter --no-killzone
+```
+
+This replays the exact live strategy bar-by-bar (no lookahead) against
+historical Binance candles and prints total trades, win rate, loss rate,
+profit factor, expectancy per trade, total return, and max drawdown.
+
+Binance caps one request at 1000 candles; for longer history, fetch and
+concatenate pages yourself and pass them in with `--file your-data.json`
+(an array of `{openTime, open, high, low, close, volume, closeTime}`).
+
+**This sandbox's network blocks api.binance.com**, so live backtests could
+not be run here - only on your own server/VPS with normal internet access.
+To still prove the backtest engine itself is correct:
+
+```bash
+node scripts/generateSyntheticCandles.js   # writes data/sample-btc-15m.json (gitignored, regenerate locally)
+npm run backtest -- --file data/sample-btc-15m.json --symbol BTCUSDT
+```
+
+This makes a synthetic random-walk price series (clearly not real market
+data) and backtests against it. A close-to-breakeven result there is
+actually a good sign — a pattern detector shouldn't find a real edge in
+pure noise. Real edge (or lack of one) only shows up against real
+historical data.
+
 ## Risk management
 
 Configured in `.env` (copy `.env.example`):
@@ -91,15 +147,20 @@ API keys, leverage limits, withdrawal safety). When you're ready:
 ```
 trading-bot/
   src/
-    config.js              symbols, timeframe, risk settings
+    config.js              symbols, timeframe, risk + filter settings
     dataFeed/binanceFeed.js keyless candle fetch from Binance
     strategy/liquiditySweep.js  signal detection
     strategy/atr.js         ATR helper
+    strategy/indicators.js  EMA helper
+    strategy/confluence.js  trend + kill-zone filters
     risk/riskManager.js     position sizing + daily loss halt
     engine/paperBroker.js   simulated order execution
     engine/tradeEngine.js   ties feed -> strategy -> risk -> broker together
+    backtest/runBacktest.js bar-by-bar historical replay + stats
     storage/store.js        JSON-file persisted state
     server.js               Express API + dashboard
   public/index.html         dashboard UI
+  scripts/backtest.js               CLI: npm run backtest
+  scripts/generateSyntheticCandles.js  offline demo data for the backtester
   test/liquiditySweep.test.js
 ```

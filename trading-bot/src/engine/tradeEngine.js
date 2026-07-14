@@ -1,5 +1,6 @@
 const feed = require('../dataFeed/binanceFeed');
 const { detectSignal } = require('../strategy/liquiditySweep');
+const { checkConfluence } = require('../strategy/confluence');
 const { RiskManager } = require('../risk/riskManager');
 const { PaperBroker } = require('./paperBroker');
 const store = require('../storage/store');
@@ -66,6 +67,12 @@ class TradeEngine {
 
     const signal = detectSignal(candles, this.cfg);
     if (!signal) return;
+
+    const confluence = checkConfluence(signal, candles.slice(0, -1), this.cfg);
+    if (!confluence.pass) {
+      store.addLog(this.state, `SKIP ${symCfg.symbol} signal (${signal.side}): ${confluence.reason}`);
+      return;
+    }
 
     const gate = this.risk.canOpenNewTrade(this.state.balance, this.state.openPositions.length);
     if (!gate.allowed) {
